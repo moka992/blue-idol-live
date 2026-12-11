@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1222">
+  <meta name="description" content="蓝担的互动偶像舞台。挑一个表情和动作，换上你喜欢的背投。">
+  <meta property="og:title" content="蓝担 Blue Idol · 互动舞台">
+  <meta property="og:description" content="选表情、切换动作和背投，指挥蓝担的这一场演出。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://moka992.github.io/blue-idol-live/">
+  <meta property="og:image" content="https://moka992.github.io/blue-idol-live/assets/share.webp">
+  <title>蓝担 Blue Idol · 互动舞台</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/live-house.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script src="rig-assets.js" defer></script>
+  <script src="rig.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+    <symbol id="icon-arrow-counter-clockwise" viewBox="0 0 256 256"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></symbol>
+    <symbol id="icon-arrows-out-line-horizontal" viewBox="0 0 256 256"><path d="M136,40V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0ZM96,120H35.31l18.35-18.34A8,8,0,0,0,42.34,90.34l-32,32a8,8,0,0,0,0,11.32l32,32a8,8,0,0,0,11.32-11.32L35.31,136H96a8,8,0,0,0,0-16Zm149.66,2.34-32-32a8,8,0,0,0-11.32,11.32L220.69,120H160a8,8,0,0,0,0,16h60.69l-18.35,18.34a8,8,0,0,0,11.32,11.32l32-32A8,8,0,0,0,245.66,122.34Z"/></symbol>
+    <symbol id="icon-crosshair" viewBox="0 0 256 256"><path d="M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z"/></symbol>
+    <symbol id="icon-flower" viewBox="0 0 256 256"><path d="M210.35,129.36c-.81-.47-1.7-.92-2.62-1.36.92-.44,1.81-.89,2.62-1.36a40,40,0,1,0-40-69.28c-.81.47-1.65,1-2.48,1.59.08-1,.13-2,.13-3a40,40,0,0,0-80,0c0,.94,0,1.94.13,3-.83-.57-1.67-1.12-2.48-1.59a40,40,0,1,0-40,69.28c.81.47,1.7.92,2.62,1.36-.92.44-1.81.89-2.62,1.36a40,40,0,1,0,40,69.28c.81-.47,1.65-1,2.48-1.59-.08,1-.13,2-.13,2.95a40,40,0,0,0,80,0c0-.94-.05-1.94-.13-2.95.83.57,1.67,1.12,2.48,1.59A39.79,39.79,0,0,0,190.29,204a40.43,40.43,0,0,0,10.42-1.38,40,40,0,0,0,9.64-73.28ZM104,128a24,24,0,1,1,24,24A24,24,0,0,1,104,128Zm74.35-56.79a24,24,0,1,1,24,41.57c-6.27,3.63-18.61,6.13-35.16,7.19A40,40,0,0,0,154.53,98.1C163.73,84.28,172.08,74.84,178.35,71.21ZM128,32a24,24,0,0,1,24,24c0,7.24-4,19.19-11.36,34.06a39.81,39.81,0,0,0-25.28,0C108,75.19,104,63.24,104,56A24,24,0,0,1,128,32ZM44.86,80a24,24,0,0,1,32.79-8.79c6.27,3.63,14.62,13.07,23.82,26.89A40,40,0,0,0,88.81,120c-16.55-1.06-28.89-3.56-35.16-7.18A24,24,0,0,1,44.86,80ZM77.65,184.79a24,24,0,1,1-24-41.57c6.27-3.63,18.61-6.13,35.16-7.19a40,40,0,0,0,12.66,21.87C92.27,171.72,83.92,181.16,77.65,184.79ZM128,224a24,24,0,0,1-24-24c0-7.24,4-19.19,11.36-34.06a39.81,39.81,0,0,0,25.28,0C148,180.81,152,192.76,152,200A24,24,0,0,1,128,224Zm83.14-48a24,24,0,0,1-32.79,8.79c-6.27-3.63-14.62-13.07-23.82-26.89A40,40,0,0,0,167.19,136c16.55,1.06,28.89,3.56,35.16,7.18A24,24,0,0,1,211.14,176Z"/></symbol>
+    <symbol id="icon-github-logo" viewBox="0 0 256 256"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+    <symbol id="icon-hand-waving" viewBox="0 0 256 256"><path d="M220.17,100,202.86,70a28,28,0,0,0-38.24-10.25,27.69,27.69,0,0,0-9,8.34L138.2,38a28,28,0,0,0-48.48,0A28,28,0,0,0,48.15,74l1.59,2.76A27.67,27.67,0,0,0,38,80.41a28,28,0,0,0-10.24,38.25l40,69.32a87.47,87.47,0,0,0,53.43,41,88.56,88.56,0,0,0,22.92,3,88,88,0,0,0,76.06-132Zm-6.66,62.64A72,72,0,0,1,81.62,180l-40-69.32a12,12,0,0,1,20.78-12L81.63,132a8,8,0,1,0,13.85-8L62,66A12,12,0,1,1,82.78,54L114,108a8,8,0,1,0,13.85-8L103.57,58h0a12,12,0,1,1,20.78-12l33.42,57.9a48,48,0,0,0-5.54,60.6,8,8,0,0,0,13.24-9A32,32,0,0,1,172.78,112a8,8,0,0,0,2.13-10.4L168.23,90A12,12,0,1,1,189,78l17.31,30A71.56,71.56,0,0,1,213.51,162.62ZM184.25,31.71A8,8,0,0,1,194,26a59.62,59.62,0,0,1,36.53,28l.33.57a8,8,0,1,1-13.85,8l-.33-.57a43.67,43.67,0,0,0-26.8-20.5A8,8,0,0,1,184.25,31.71ZM80.89,237a8,8,0,0,1-11.23,1.33A119.56,119.56,0,0,1,40.06,204a8,8,0,0,1,13.86-8,103.67,103.67,0,0,0,25.64,29.72A8,8,0,0,1,80.89,237Z"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 256 256"><path d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/></symbol>
+    <symbol id="icon-microphone-stage" viewBox="0 0 256 256"><path d="M168,16A72.07,72.07,0,0,0,96,88a73.29,73.29,0,0,0,.63,9.42L27.12,192.22A15.93,15.93,0,0,0,28.71,213L43,227.29a15.93,15.93,0,0,0,20.78,1.59l94.81-69.53A73.29,73.29,0,0,0,168,160a72,72,0,1,0,0-144Zm56,72a55.72,55.72,0,0,1-11.16,33.52L134.49,43.16A56,56,0,0,1,224,88ZM54.32,216,40,201.68,102.14,117A72.37,72.37,0,0,0,139,153.86ZM112,88a55.67,55.67,0,0,1,11.16-33.51l78.34,78.34A56,56,0,0,1,112,88Zm-2.35,58.34a8,8,0,0,1,0,11.31l-8,8a8,8,0,1,1-11.31-11.31l8-8A8,8,0,0,1,109.67,146.33Z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 256 256"><path d="M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z"/></symbol>
+    <symbol id="icon-person-simple" viewBox="0 0 256 256"><path d="M128,80A32,32,0,1,0,96,48,32,32,0,0,0,128,80Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,128,32ZM230.86,132.12a8,8,0,0,1-11,2.74c-.35-.21-35.11-20.59-83.88-22.67V149l62,69.73a8,8,0,1,1-12,10.62L128,164,70,229.31a8,8,0,1,1-12-10.62L120,149V112.18c-49,2.08-83.52,22.46-83.88,22.68a8,8,0,1,1-8.23-13.72C29.6,120.11,70.45,96,128,96s98.4,24.11,100.12,25.14A8,8,0,0,1,230.86,132.12Z"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 256 256"><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></symbol>
+    <symbol id="icon-share-network" viewBox="0 0 256 256"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></symbol>
+  </svg>
+  <header class="topbar wrap">
+    <div class="wordmark">
+      <span class="wordmark-icon" aria-hidden="true"><svg><use href="#icon-flower"></use></svg></span>
+      <span class="wordmark-name">蓝担</span>
+      <span class="wordmark-caption">互动舞台</span>
+    </div>
+    <button class="share button" id="share" type="button">
+      <svg class="icon" aria-hidden="true"><use href="#icon-share-network"></use></svg>
+      <span>分享舞台</span>
+    </button>
+  </header>
+
+  <main class="workspace wrap">
+    <section class="stage" id="stage" aria-label="蓝担的互动舞台" data-scene="live" data-view="full" data-playing="true">
+      <div class="stage-background" aria-hidden="true"><div class="projection"></div></div>
+      <div class="stage-shade" aria-hidden="true"></div>
+      <div class="stage-title">
+        <h1 aria-label="Blue Idol"><span>BLUE</span><span>IDOL</span></h1>
+        <p>地下偶像 · 角色演示</p>
+      </div>
+      <img class="poster" id="poster" src="assets/idol.webp" alt="戴着蓝玫瑰与蕾丝头纱，身穿星纹蓝色演出服的蓝担" fetchpriority="high">
+      <canvas class="rig" id="rig" role="img" aria-label="蓝担正在舞台上"></canvas>
+      <div class="stage-top">
+        <span class="transport-label" id="transport-label"><span></span>LIVE</span>
+        <button class="tool-button glass" id="pause" type="button" aria-label="暂停动画" aria-pressed="false" title="暂停动画">
+          <svg class="icon" aria-hidden="true"><use href="#icon-pause"></use></svg>
+        </button>
+      </div>
+      <div class="stage-bottom">
+        <p class="stage-hint"><svg class="icon" aria-hidden="true"><use href="#icon-crosshair"></use></svg><span>移动鼠标或轻触舞台</span></p>
+        <div class="camera segmented glass" role="group" aria-label="镜头">
+          <button type="button" data-view="full" aria-pressed="true">全身</button>
+          <button type="button" data-view="close" aria-pressed="false">特写</button>
+        </div>
+      </div>
+      <div class="stage-error glass" id="stage-error" hidden>
+        <p>角色动画加载失败。</p>
+        <button class="button" id="retry" type="button">重试</button>
+      </div>
+      <noscript><p class="stage-error glass">启用 JavaScript 后即可切换表情和动作。</p></noscript>
+    </section>
+
+    <aside class="console" aria-labelledby="console-title">
+      <div class="console-top">
+        <h2 id="console-title">舞台控制</h2>
+        <button class="reset tool-button" id="reset" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow-counter-clockwise"></use></svg>
+          重置
+        </button>
+      </div>
+
+      <section class="controls" aria-labelledby="expressions-title">
+        <h3 id="expressions-title">表情</h3>
+        <div class="faces" role="group" aria-labelledby="expressions-title">
+          <button class="face" type="button" data-expression="smile" aria-pressed="true"><img src="assets/face-smile.webp" alt="" width="144" height="144"><span>微笑</span></button>
+          <button class="face" type="button" data-expression="wink" aria-pressed="false"><img src="assets/face-wink.webp" alt="" width="144" height="144"><span>眨眼</span></button>
+          <button class="face" type="button" data-expression="laugh" aria-pressed="false"><img src="assets/face-laugh.webp" alt="" width="144" height="144"><span>大笑</span></button>
+          <button class="face" type="button" data-expression="shy" aria-pressed="false"><img src="assets/face-shy.webp" alt="" width="144" height="144"><span>害羞</span></button>
+          <button class="face" type="button" data-expression="pout" aria-pressed="false"><img src="assets/face-pout.webp" alt="" width="144" height="144"><span>嘟嘴</span></button>
+          <button class="face" type="button" data-expression="soft" aria-pressed="false"><img src="assets/face-soft.webp" alt="" width="144" height="144"><span>淡笑</span></button>
+        </div>
+      </section>
+
+      <section class="controls" aria-labelledby="motions-title">
+        <h3 id="motions-title">动作</h3>
+        <div class="motions" role="group" aria-labelledby="motions-title">
+          <button class="motion" type="button" data-motion="idle" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-person-simple"></use></svg><span>待机</span></button>
+          <button class="motion" type="button" data-motion="wave" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-hand-waving"></use></svg><span>挥手</span></button>
+          <button class="motion" type="button" data-motion="heart" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-heart"></use></svg><span>比心</span></button>
+          <button class="motion" type="button" data-motion="spread" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-arrows-out-line-horizontal"></use></svg><span>展臂</span></button>
+          <button class="motion" type="button" data-motion="mic" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-microphone-stage"></use></svg><span>持麦登台</span></button>
+        </div>
+      </section>
+
+      <section class="controls backdrop-controls" aria-labelledby="scenes-title">
+        <h3 id="scenes-title">舞台背投</h3>
+        <div class="scenes" role="group" aria-labelledby="scenes-title">
+          <button class="scene" type="button" data-scene="live" aria-pressed="true"><span class="scene-thumbnail scene-live"></span><span>蓝光现场</span></button>
+          <button class="scene" type="button" data-scene="stars" aria-pressed="false"><span class="scene-thumbnail scene-stars"></span><span>泪色星幕</span></button>
+        </div>
+      </section>
+
+      <section class="controls" aria-labelledby="outfits-title">
+        <h3 id="outfits-title">演出服</h3>
+        <div class="scenes" role="group" aria-labelledby="outfits-title">
+          <button class="scene" type="button" data-outfit="white" aria-pressed="true"><span class="scene-thumbnail outfit-white"></span><span>蓝玫瑰</span></button>
+          <button class="scene" type="button" data-outfit="night" aria-pressed="false"><span class="scene-thumbnail outfit-night"></span><span>暗夜蓝</span></button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer wrap">
+    <span>Blue Idol · 2D 角色动作预览</span>
+    <a href="https://github.com/moka992/blue-idol-live" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#icon-github-logo"></use></svg>GitHub</a>
+  </footer>
+  <output id="notice" class="notice glass" role="status" hidden></output>
+</body>
+</html>
