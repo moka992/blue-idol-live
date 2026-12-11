@@ -4,6 +4,7 @@ const MODEL_HEIGHT = 1774;
 const MODEL_CENTER = MODEL_WIDTH / 2;
 const HEAD_SCALE = MODEL_WIDTH / 704;
 const TAU = Math.PI * 2;
+const TEXTURE_REVISION = new URL(document.currentScript.src).search;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const lerp = (start, end, weight) => start + (end - start) * weight;
 const smoothStep = weight => {
@@ -29,13 +30,13 @@ const CHOREOGRAPHY = {
     lean: -.027, head: -.038, nod: -.6, weightShift: -.42,
   },
   spread: {
-    left: { elbow: [121, 511], wrist: [-20, 443], hand: "open", palm: .18 },
-    right: { elbow: [784, 551], wrist: [915, 623], hand: "open", palm: -.25 },
+    left: { elbow: [145, 503], wrist: [1, 477], hand: "open", palm: .06 },
+    right: { elbow: [760, 515], wrist: [906, 545], hand: "open", palm: -.09 },
     lean: .036, head: -.025, nod: -1.9, weightShift: -.62,
   },
   mic: {
-    left: { elbow: [139, 490], wrist: [41, 375], hand: "point", palm: .35 },
-    right: { elbow: [631, 590], wrist: [535, 443], hand: "grip", palm: .12, front: true },
+    left: { elbow: [156, 510], wrist: [16, 487], hand: "open", palm: .08 },
+    right: { elbow: [636, 592], wrist: [555, 452], hand: "grip", palm: .07, front: true },
     lean: -.031, head: .039, nod: -.9, weightShift: .49,
   },
 };
@@ -85,7 +86,7 @@ function loadTexture(name) {
     picture.decoding = "async";
     picture.onload = () => resolve(picture);
     picture.onerror = () => reject(new Error(`Could not load texture ${name}`));
-    picture.src = `assets/model/${name}.webp`;
+    picture.src = `assets/model/${name}.webp${TEXTURE_REVISION}`;
   });
 }
 
@@ -164,7 +165,7 @@ class IdolRig {
       const arm = parts.arms[side];
       const leg = parts.legs[side];
       return [arm.cuff, arm.hand, arm.upper, arm.forearm, arm.joint,
-        leg.leg, leg.boot, parts.sleeves[side], parts.tails[side]];
+        leg.leg, leg.boot, parts.sleeves[side], parts.sleeveEdges[side], parts.tails[side]];
     });
     await this.load([parts.body, parts.skirt, ...layers].map(part => part.src));
   }
@@ -285,12 +286,14 @@ class IdolRig {
     const width = this.width;
     const height = this.height;
     const focus = this.closeup;
+    const cameraWidth = this.move === "spread" ? 1240 : this.move === "mic" ? 1060 : 603;
     const scale = lerp(
       Math.min(height * this.actorHeight / MODEL_HEIGHT, width / 945),
-      Math.min(height / 735, width / (this.move === "mic" ? 970 : 603)),
+      Math.min(height / 735, width / cameraWidth),
       focus
     );
-    const center = width * this.actorX + pose.weightShift * 6;
+    const framing = this.move === "spread" ? lerp(this.actorX, .5, focus) : this.actorX;
+    const center = width * framing + pose.weightShift * 6;
     const foot = height * this.actorFoot;
     const top = lerp(foot - MODEL_HEIGHT * scale, height * .096, focus);
     const breathing = playing ? Math.sin(t * 2.25) : 0;
@@ -337,11 +340,7 @@ class IdolRig {
       const arm = parts.arms[side];
       const place = placements[side];
       if (pose[side].front) this.drawArm(ctx, arm, pose[side], place, "under");
-      const sleeveTurn = clamp(place.shoulderTurn * .37, -.36, .36) + breathing * .012;
-      ctx.save();
-      ctx.translate(0, -place.sleeveLift);
-      this.pivotSprite(ctx, parts.sleeves[side], arm.socket, sleeveTurn);
-      ctx.restore();
+      this.drawSleeve(ctx, parts.sleeves[side], parts.sleeveEdges[side], arm, place, breathing);
     }
     this.drawHead(ctx, t, playing);
     for (const side of SIDES) {
@@ -385,6 +384,30 @@ class IdolRig {
     ctx.rotate(angle);
     ctx.translate(-x, -y);
     this.sprite(ctx, part);
+    ctx.restore();
+  }
+
+  drawSleeve(ctx, puff, frill, arm, place, breathing) {
+    const roll = clamp(place.shoulderTurn * .71, -.72, .72) + breathing * .012;
+    const lift = place.sleeveLift;
+    const squash = 1 - lift * .0045;
+    ctx.save();
+    ctx.translate(arm.socket[0], arm.socket[1] - lift * .48);
+    ctx.rotate(roll);
+    ctx.scale(1 + lift * .0017, squash);
+    ctx.translate(-arm.socket[0], -arm.socket[1]);
+    this.sprite(ctx, puff);
+    ctx.restore();
+
+    const seam = boneBetween(arm.socket, arm.root);
+    const puffRim = boneEnd(arm.socket, { angle: seam.angle + roll, length: seam.length * squash });
+    const hemX = lerp(puffRim[0], place.root[0], .72);
+    const hemY = lerp(puffRim[1] - lift * .48, place.root[1], .72);
+    ctx.save();
+    ctx.translate(hemX, hemY);
+    ctx.rotate(clamp(place.shoulderTurn * .80, -.81, .81));
+    ctx.translate(-arm.root[0], -arm.root[1]);
+    this.sprite(ctx, frill);
     ctx.restore();
   }
 
@@ -451,6 +474,11 @@ class IdolRig {
     if (layer === "under") return;
     if (move.priorHand === move.hand) {
       this.drawWristHand(ctx, arm, move.hand, place, 1);
+    } else if (move.priorHand && move.hand && (move.priorHand === "open" || move.hand === "open") && move.mix > 0 && move.mix < 1) {
+      // The palm turns through an edge-on view before the opposite surface becomes visible.
+      const gesture = move.mix < .5 ? move.priorHand : move.hand;
+      const width = 1 - Math.sin(move.mix * Math.PI) * .66;
+      this.drawWristHand(ctx, arm, gesture, place, 1, width);
     } else {
       this.drawWristHand(ctx, arm, move.priorHand, place, 1 - move.mix);
       this.drawWristHand(ctx, arm, move.hand, place, move.mix);
@@ -473,13 +501,14 @@ class IdolRig {
     ctx.restore();
   }
 
-  drawWristHand(ctx, arm, gesture, place, opacity) {
+  drawWristHand(ctx, arm, gesture, place, opacity, width = 1) {
     if (opacity < .012) return;
     ctx.save();
     ctx.globalAlpha = opacity;
     ctx.translate(...place.wrist);
     if (gesture) {
       ctx.rotate(place.handTurn);
+      ctx.scale(width, 1);
       this.drawGesture(ctx, place.anatomicalSide, gesture);
     } else {
       ctx.rotate(place.normalTurn);
@@ -491,10 +520,9 @@ class IdolRig {
 
   drawGesture(ctx, anatomicalSide, gesture) {
     const hand = rigAssets.props[gesture][anatomicalSide];
+    if (gesture === "grip") this.anchoredSprite(ctx, rigAssets.props.microphone[anatomicalSide]);
     this.anchoredSprite(ctx, hand);
-    if (gesture !== "grip") return;
-    this.anchoredSprite(ctx, rigAssets.props.microphone[anatomicalSide]);
-    this.anchoredSprite(ctx, rigAssets.props.fingers[anatomicalSide]);
+    if (gesture === "grip") this.anchoredSprite(ctx, rigAssets.props.fingers[anatomicalSide]);
   }
 
   addTaper(path, a, b, radiusA, radiusB) {

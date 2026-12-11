@@ -164,7 +164,7 @@ const rigAssets = {
         "left": {
           "src": "white-left-sleeve",
           "at": [
-            186,
+            206,
             350
           ]
         },
@@ -173,6 +173,22 @@ const rigAssets = {
           "at": [
             551,
             349
+          ]
+        }
+      },
+      "sleeveEdges": {
+        "left": {
+          "src": "white-left-sleeve-frill",
+          "at": [
+            186,
+            524
+          ]
+        },
+        "right": {
+          "src": "white-right-sleeve-frill",
+          "at": [
+            551,
+            524
           ]
         }
       },
@@ -382,6 +398,22 @@ const rigAssets = {
           ]
         }
       },
+      "sleeveEdges": {
+        "left": {
+          "src": "night-left-sleeve-frill",
+          "at": [
+            216,
+            511
+          ]
+        },
+        "right": {
+          "src": "night-right-sleeve-frill",
+          "at": [
+            552,
+            511
+          ]
+        }
+      },
       "tails": {
         "left": {
           "src": "night-left-ribbon-tail",
@@ -433,24 +465,6 @@ const rigAssets = {
         "scale": 0.34474327628361856
       }
     },
-    "point": {
-      "right": {
-        "src": "hand-right-point",
-        "pivot": [
-          50.716,
-          129.343
-        ],
-        "scale": 0.3403755868544601
-      },
-      "left": {
-        "src": "hand-left-point",
-        "pivot": [
-          21.349,
-          130.16
-        ],
-        "scale": 0.3443396226415094
-      }
-    },
     "heart": {
       "right": {
         "src": "hand-right-heart",
@@ -470,57 +484,57 @@ const rigAssets = {
       }
     },
     "grip": {
-      "right": {
-        "src": "hand-right-grip",
-        "pivot": [
-          58.875,
-          111.863
-        ],
-        "scale": 0.3925
-      },
       "left": {
         "src": "hand-left-grip",
         "pivot": [
-          25.12,
-          111.863
+          31.374,
+          109.809
         ],
-        "scale": 0.3925
+        "scale": 0.249
+      },
+      "right": {
+        "src": "hand-right-grip",
+        "pivot": [
+          20.169,
+          109.809
+        ],
+        "scale": 0.249
       }
     },
     "fingers": {
-      "right": {
-        "src": "hand-right-fingers",
-        "pivot": [
-          61.623,
-          111.863
-        ],
-        "scale": 0.3925
-      },
       "left": {
         "src": "hand-left-fingers",
         "pivot": [
-          9.42,
-          111.863
+          41.583,
+          110.058
         ],
-        "scale": 0.3925
+        "scale": 0.249
+      },
+      "right": {
+        "src": "hand-right-fingers",
+        "pivot": [
+          -6.723,
+          110.058
+        ],
+        "scale": 0.249
       }
     },
     "microphone": {
-      "right": {
-        "src": "hand-right-microphone",
-        "pivot": [
-          59.66,
-          160.14
-        ],
-        "scale": 0.3925
-      },
       "left": {
         "src": "hand-left-microphone",
         "pivot": [
-          31.793,
-          160.14
+          47.808,
+          157.866
         ],
-        "scale": 0.3925
+        "scale": 0.249
+      },
+      "right": {
+        "src": "hand-right-microphone",
+        "pivot": [
+          -2.988,
+          157.866
+        ],
+        "scale": 0.249
       }
     }
   },
