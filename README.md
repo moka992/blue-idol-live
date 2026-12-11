@@ -21,6 +21,12 @@
 
 直接打开 `index.html` 可预览。运行 `python3 -m http.server 8000` 后也可在浏览器通过本地 HTTP 访问。页面内容与模型资源随仓库保存，发布源为 GitHub Pages 的 `main` 分支根目录。
 
+## 动作约束
+
+手臂先在空间中用固定骨长求解，再投影到 2D 舞台。动作切换由肩部转向和肘部单轴屈伸完成。掌心朝向随前臂旋转，手腕只做有限偏转。原地动作固定脚的位置，把重心变化放在躯干。泡袖与褶边沿大臂方向跟随。
+
+关节限位参考肘、前臂及腕关节的活动范围。网页采用适合这组演出动作的保守限位。 [UCSF 运动医学检查资料](https://ucsfcme.com/virtualceportal/MOR24002/slides/PCSM%20Elbow%20Wrist%20Hand%20Exam%202023.pdf) · [美国运动医学会肘与前臂资料](https://sportsmedref.amssm.org/physical-examination/elbow-forearm/)
+
 ## 素材说明
 
 脸部、头发、头纱与蓝玫瑰造型源自用户提供的分层设定图。实拍与舞台背投视频用于视觉和动作参考。舞台背景、暗夜蓝插画，以及补充的手部和表情细节使用内置 ImageGen 生成。

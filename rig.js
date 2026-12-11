@@ -65,19 +65,10 @@ function boneEnd([x, y], { angle, length }) {
   return [x + Math.cos(angle) * length, y + Math.sin(angle) * length];
 }
 
-function mixBone(previous, next, weight) {
-  return {
-    angle: previous.angle + turn(previous.angle, next.angle) * weight,
-    length: lerp(previous.length, next.length, weight),
-  };
-}
-
-function bonesFor(arm, pose) {
-  const elbow = pose.elbow ?? arm.elbow;
-  return {
-    upper: boneBetween(arm.socket, elbow),
-    lower: boneBetween(elbow, pose.wrist ?? arm.wrist),
-  };
+function rollFor(hand) {
+  if (hand === "open") return ArmMotion.limits.forearmRoll;
+  if (hand === "grip" || hand === "heart") return -ArmMotion.limits.forearmRoll;
+  return 0;
 }
 
 function loadTexture(name) {
@@ -113,6 +104,8 @@ class IdolRig {
       return { buffer, ink: buffer.getContext("2d") };
     });
     this.closeup = 0;
+    this.cameraWidth = 603;
+    this.centerWide = 0;
     this.move = "idle";
     this.pose = CHOREOGRAPHY.idle;
     this.previousPose = this.pose;
@@ -218,14 +211,12 @@ class IdolRig {
       const old = this.previousPose[side];
       const next = selected[side];
       const costumeArm = rigAssets.outfits[this.outfit].arms[side];
-      const before = old.bones ?? bonesFor(costumeArm, old);
-      const after = bonesFor(costumeArm, next);
+      const before = old.skeleton ?? ArmMotion.fromGuide(costumeArm, old);
+      const after = ArmMotion.fromGuide(costumeArm, next);
       const arm = {
         ...next,
-        bones: {
-          upper: mixBone(before.upper, after.upper, weight),
-          lower: mixBone(before.lower, after.lower, weight),
-        },
+        skeleton: ArmMotion.blend(before, after, weight),
+        roll: lerp(old.roll ?? rollFor(old.hand), rollFor(next.hand), weight),
         priorHand: old.mix < .5 ? old.priorHand : old.hand,
         mix: playing ? smoothStep((progress - .22) / .52) : 1,
         front: weight > .25 ? next.front : old.front,
@@ -234,14 +225,10 @@ class IdolRig {
       if (this.move === "wave" && side === "left" && playing) {
         const phrase = Math.max(0, tempo - .36) % 3.6;
         const pulse = smoothStep(phrase / .24) * smoothStep((2.28 - phrase) / .51);
-        arm.bones.lower.angle += Math.sin(phrase * 8.1) * .09 * pulse;
+        arm.skeleton.flex += Math.sin(phrase * 8.1) * .081 * pulse;
         arm.palm += Math.sin(phrase * 8.9 + .23) * .18 * pulse;
       }
-      if (this.move !== "idle" && next.hand && playing) {
-        arm.bones.upper.angle += Math.sin(tempo * 2.5) * .011 * weight;
-      }
-      const { upper, lower } = arm.bones;
-      lower.angle = upper.angle + clamp(turn(upper.angle, lower.angle), -2.72, 2.72);
+      arm.palm = clamp(arm.palm, -ArmMotion.limits.wristDeviation, ArmMotion.limits.wristDeviation);
       pose[side] = arm;
     }
     return pose;
@@ -263,6 +250,8 @@ class IdolRig {
     this.clock += elapsed;
     const weight = auto ? 1 - Math.exp(-11 * elapsed) : 1;
     this.closeup = lerp(this.closeup, Number(view === "close"), weight);
+    this.cameraWidth = lerp(this.cameraWidth, this.move === "spread" ? 1240 : this.move === "mic" ? 1060 : 603, weight);
+    this.centerWide = lerp(this.centerWide, Number(this.move === "spread"), weight);
     this.look[0] = lerp(this.look[0], playing ? this.target[0] : 0, weight);
     this.look[1] = lerp(this.look[1], playing ? this.target[1] : 0, weight);
     this.trailingGaze = lerp(this.trailingGaze, this.look[0], auto ? 1 - Math.exp(-3.6 * elapsed) : 1);
@@ -286,14 +275,13 @@ class IdolRig {
     const width = this.width;
     const height = this.height;
     const focus = this.closeup;
-    const cameraWidth = this.move === "spread" ? 1240 : this.move === "mic" ? 1060 : 603;
     const scale = lerp(
       Math.min(height * this.actorHeight / MODEL_HEIGHT, width / 945),
-      Math.min(height / 735, width / cameraWidth),
+      Math.min(height / 735, width / this.cameraWidth),
       focus
     );
-    const framing = this.move === "spread" ? lerp(this.actorX, .5, focus) : this.actorX;
-    const center = width * framing + pose.weightShift * 6;
+    const framing = lerp(this.actorX, .5, focus * this.centerWide);
+    const center = width * framing;
     const foot = height * this.actorFoot;
     const top = lerp(foot - MODEL_HEIGHT * scale, height * .096, focus);
     const breathing = playing ? Math.sin(t * 2.25) : 0;
@@ -307,26 +295,23 @@ class IdolRig {
     if (focus < .99) this.shadow(ctx, center, foot, scale, 1 - focus);
 
     ctx.save();
-    ctx.translate(center, top + 4 * breathing + 6 * this.look[1]);
-    ctx.scale(scale * (1 + breathing * .003), scale * (1 - breathing * .002));
-    ctx.translate(0, 870);
+    ctx.translate(center, top);
+    ctx.scale(scale, scale);
+    ctx.translate(-MODEL_CENTER, 0);
+    for (const side of SIDES) {
+      this.sprite(ctx, parts.legs[side].leg);
+      this.sprite(ctx, parts.legs[side].boot);
+    }
+    ctx.translate(MODEL_CENTER + pose.weightShift * 5, 929);
     ctx.rotate(sway);
-    ctx.translate(-MODEL_CENTER, -870);
+    ctx.scale(1 + breathing * .003, 1 - breathing * .002);
+    ctx.translate(-MODEL_CENTER, -929);
     this.headBackground(ctx, t, playing);
     for (const [index, side] of SIDES.entries()) {
       const sign = index === 0 ? 1 : -1;
       const ribbon = parts.tails[side];
-      const lowerBody = parts.legs[side];
-      const footShift = pose.weightShift * sign * .011;
-      const step = footShift + Math.sin(pose.time * 3.6 - index * .88) * .0075;
-      this.pivotSprite(ctx, ribbon, [sign === 1 ? 227 : 660, 1010], breathing * .018 + step);
-      ctx.save();
-      ctx.translate(...lowerBody.hip);
-      ctx.rotate(step * .7);
-      ctx.translate(-lowerBody.hip[0], -lowerBody.hip[1]);
-      this.sprite(ctx, lowerBody.leg);
-      this.pivotSprite(ctx, lowerBody.boot, lowerBody.ankle, -step * .37);
-      ctx.restore();
+      const drift = playing ? Math.sin(pose.time * 3.6 - index * .88) * .0075 : 0;
+      this.pivotSprite(ctx, ribbon, [sign === 1 ? 227 : 660, 1010], breathing * .018 + drift);
     }
     const placements = {};
     for (const side of SIDES) {
@@ -352,23 +337,26 @@ class IdolRig {
   }
 
   armPlacement(arm, move, side) {
-    const rest = bonesFor(arm, REST_ARM);
-    const { upper, lower } = move.bones;
-    const shoulderTurn = turn(rest.upper.angle, upper.angle);
-    const normalTurn = turn(rest.lower.angle, lower.angle);
-    const initialElbow = boneEnd(arm.socket, upper);
-    const sleeveLift = clamp((arm.elbow[1] - initialElbow[1]) * .104, 0, 21);
-    const socket = [arm.socket[0], arm.socket[1] - sleeveLift * .34];
-    const elbow = boneEnd(socket, upper);
-    const wrist = boneEnd(elbow, lower);
+    const restUpper = boneBetween(arm.socket, arm.elbow);
+    const restLower = boneBetween(arm.elbow, arm.wrist);
+    const projected = ArmMotion.solve(arm, move.skeleton);
+    const sleeveLift = clamp((arm.elbow[1] - projected.elbow[1]) * .104, 0, 21);
+    const solved = ArmMotion.solve(arm, move.skeleton, sleeveLift * .34);
+    const socket = solved.shoulder.slice(0, 2);
+    const elbow = solved.elbow.slice(0, 2);
+    const wrist = solved.wrist.slice(0, 2);
+    const upper = boneBetween(socket, elbow);
+    const lower = boneBetween(elbow, wrist);
+    const shoulderTurn = turn(restUpper.angle, upper.angle);
+    const normalTurn = turn(restLower.angle, lower.angle);
     const seam = boneBetween(arm.socket, arm.root);
     const root = boneEnd(socket, {
       angle: seam.angle + shoulderTurn,
-      length: Math.min(seam.length * upper.length / rest.upper.length, upper.length - 36),
+      length: clamp(seam.length * upper.length / restUpper.length, 0, Math.max(0, upper.length - 36)),
     });
     const lowerTurn = lower.angle + Math.PI / 2;
     return {
-      root, elbow, wrist, shoulderTurn, normalTurn, sleeveLift,
+      root, elbow, wrist, shoulderTurn, normalTurn, sleeveLift, solved,
       handTurn: lowerTurn + move.palm,
       anatomicalSide: side === "left" ? "right" : "left",
     };
@@ -476,8 +464,8 @@ class IdolRig {
       this.drawWristHand(ctx, arm, move.hand, place, 1);
     } else if (move.priorHand && move.hand && (move.priorHand === "open" || move.hand === "open") && move.mix > 0 && move.mix < 1) {
       // The palm turns through an edge-on view before the opposite surface becomes visible.
-      const gesture = move.mix < .5 ? move.priorHand : move.hand;
-      const width = 1 - Math.sin(move.mix * Math.PI) * .66;
+      const gesture = move.roll * rollFor(move.hand) < 0 ? move.priorHand : move.hand;
+      const width = .36 + .64 * Math.abs(Math.sin(move.roll));
       this.drawWristHand(ctx, arm, gesture, place, 1, width);
     } else {
       this.drawWristHand(ctx, arm, move.priorHand, place, 1 - move.mix);
@@ -542,13 +530,13 @@ class IdolRig {
 
   headSpace(ctx, t, playing) {
     const bob = playing ? Math.sin(t * 2.35) : 0;
-    const angle = this.face.tilt + this.pose.head + this.trailingGaze * .075 + bob * .009;
+    const angle = clamp(this.face.tilt + this.pose.head + this.trailingGaze * .075 + bob * .009, -.22, .22);
     const pitch = this.face.pitch + this.pose.nod + this.trailingPitch * 2.9 + bob * .54;
     ctx.scale(HEAD_SCALE, HEAD_SCALE);
-    ctx.translate(353 + this.trailingGaze * 6, 250 + pitch * .34);
+    ctx.translate(353 + this.trailingGaze * 4.7, 266 + pitch * .29);
     ctx.rotate(angle);
     ctx.scale(1 - Math.abs(this.trailingGaze) * .026, 1 - Math.max(0, pitch) * .0026);
-    ctx.translate(-353, -250);
+    ctx.translate(-353, -266);
   }
 
   headBackground(ctx, t, playing) {
