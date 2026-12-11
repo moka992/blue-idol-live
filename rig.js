@@ -36,7 +36,7 @@ const CHOREOGRAPHY = {
   },
   mic: {
     left: { elbow: [156, 510], wrist: [16, 487], hand: "open", palm: .08 },
-    right: { elbow: [636, 592], wrist: [555, 452], hand: "grip", palm: .07, front: true },
+    right: { elbow: [636, 582], wrist: [551, 438], hand: "grip", palm: .12, front: true },
     lean: -.031, head: .039, nod: -.9, weightShift: .49,
   },
 };

@@ -487,54 +487,54 @@ const rigAssets = {
       "left": {
         "src": "hand-left-grip",
         "pivot": [
-          31.374,
-          109.809
+          43.824,
+          123.288
         ],
-        "scale": 0.249
+        "scale": 0.132
       },
       "right": {
         "src": "hand-right-grip",
         "pivot": [
-          20.169,
-          109.809
+          21.12,
+          123.288
         ],
-        "scale": 0.249
+        "scale": 0.132
       }
     },
     "fingers": {
       "left": {
         "src": "hand-left-fingers",
         "pivot": [
-          41.583,
-          110.058
+          33.924,
+          116.424
         ],
-        "scale": 0.249
+        "scale": 0.132
       },
       "right": {
         "src": "hand-right-fingers",
         "pivot": [
-          -6.723,
-          110.058
+          34.188,
+          116.424
         ],
-        "scale": 0.249
+        "scale": 0.132
       }
     },
     "microphone": {
       "left": {
         "src": "hand-left-microphone",
         "pivot": [
-          47.808,
-          157.866
+          69.3,
+          140.448
         ],
-        "scale": 0.249
+        "scale": 0.132
       },
       "right": {
         "src": "hand-right-microphone",
         "pivot": [
-          -2.988,
-          157.866
+          73.92,
+          140.448
         ],
-        "scale": 0.249
+        "scale": 0.132
       }
     }
   },
