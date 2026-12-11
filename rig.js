@@ -11,31 +11,31 @@ const smoothStep = weight => {
   return t * t * (3 - 2 * t);
 };
 
-const REST_ARM = { shoulder: 0, elbow: 0, hand: null, palm: 0 };
+/* Staging coordinates follow the audience. The character's right arm is on the left. */
+const REST_ARM = { elbow: null, wrist: null, hand: null, palm: 0 };
 const CHOREOGRAPHY = {
   idle: {
-    left: { ...REST_ARM, shoulder: -.04, elbow: .075 },
-    right: { ...REST_ARM, shoulder: .035 },
+    left: REST_ARM, right: REST_ARM,
     lean: .012, head: -.025, nod: 0, weightShift: .42,
   },
   wave: {
-    left: { ...REST_ARM, shoulder: .73, elbow: 1.60, hand: "open", palm: -.17 },
-    right: { ...REST_ARM, shoulder: .07 },
+    left: { elbow: [134, 558], wrist: [112, 403], hand: "open", palm: -.06 },
+    right: REST_ARM,
     lean: -.025, head: -.049, nod: -.7, weightShift: -.56,
   },
   heart: {
-    left: { ...REST_ARM, shoulder: -.10, elbow: .07 },
-    right: { ...REST_ARM, shoulder: 1.37, elbow: 2.21, hand: "heart", palm: -.14, front: true },
-    lean: .041, head: .047, nod: -.6, weightShift: .57,
+    left: { elbow: [266, 623], wrist: [343, 483], hand: "heart", palm: -.16, front: true },
+    right: REST_ARM,
+    lean: -.027, head: -.038, nod: -.6, weightShift: -.42,
   },
   spread: {
-    left: { ...REST_ARM, shoulder: 1.40, elbow: .07, hand: "open", palm: -.78 },
-    right: { ...REST_ARM, shoulder: -.69, elbow: -.14, hand: "open", palm: 1.54 },
+    left: { elbow: [121, 511], wrist: [-20, 443], hand: "open", palm: .18 },
+    right: { elbow: [784, 551], wrist: [915, 623], hand: "open", palm: -.25 },
     lean: .036, head: -.025, nod: -1.9, weightShift: -.62,
   },
   mic: {
-    left: { ...REST_ARM, shoulder: 1.73, elbow: .08, hand: "point", palm: -.25 },
-    right: { ...REST_ARM, shoulder: .93, elbow: 2.39, hand: "grip", palm: -.08, front: true },
+    left: { elbow: [139, 490], wrist: [41, 375], hand: "point", palm: .35 },
+    right: { elbow: [631, 590], wrist: [535, 443], hand: "grip", palm: .12, front: true },
     lean: -.031, head: .039, nod: -.9, weightShift: .49,
   },
 };
@@ -50,8 +50,33 @@ const EXPRESSION = {
   soft:  { eyeL: .71, eyeR: .77, gazeX: 2.15, gazeY: 1.8, iris: .96, cheeks: .31, browL: -1, browR: -.1, tilt: .061, pitch: 2.55 },
 };
 
-function rotateVector(x, y, angle) {
-  return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+function turn(from, to) {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+function boneBetween([x, y], [endX, endY]) {
+  const dx = endX - x;
+  const dy = endY - y;
+  return { angle: Math.atan2(dy, dx), length: Math.hypot(dx, dy) };
+}
+
+function boneEnd([x, y], { angle, length }) {
+  return [x + Math.cos(angle) * length, y + Math.sin(angle) * length];
+}
+
+function mixBone(previous, next, weight) {
+  return {
+    angle: previous.angle + turn(previous.angle, next.angle) * weight,
+    length: lerp(previous.length, next.length, weight),
+  };
+}
+
+function bonesFor(arm, pose) {
+  const elbow = pose.elbow ?? arm.elbow;
+  return {
+    upper: boneBetween(arm.socket, elbow),
+    lower: boneBetween(elbow, pose.wrist ?? arm.wrist),
+  };
 }
 
 function loadTexture(name) {
@@ -126,7 +151,7 @@ class IdolRig {
       const faceParts = [
         ...head.veils, head.backHair, head.fringe, ...head.locks, head.whiteBand, head.nightBand,
         head.skin, head.nose, ...Object.values(head.mouths),
-        ...head.earrings, ...head.cheeks, rigAssets.microphone,
+        ...head.earrings, ...head.cheeks,
       ];
       const eyes = head.eyes.flatMap(eye => [
         eye.plate.src, eye.mask, eye.brow.src, eye.iris.src,
@@ -191,24 +216,31 @@ class IdolRig {
     for (const side of SIDES) {
       const old = this.previousPose[side];
       const next = selected[side];
+      const costumeArm = rigAssets.outfits[this.outfit].arms[side];
+      const before = old.bones ?? bonesFor(costumeArm, old);
+      const after = bonesFor(costumeArm, next);
       const arm = {
         ...next,
+        bones: {
+          upper: mixBone(before.upper, after.upper, weight),
+          lower: mixBone(before.lower, after.lower, weight),
+        },
         priorHand: old.mix < .5 ? old.priorHand : old.hand,
         mix: playing ? smoothStep((progress - .22) / .52) : 1,
         front: weight > .25 ? next.front : old.front,
       };
-      arm.shoulder = lerp(old.shoulder, next.shoulder, weight);
-      arm.elbow = lerp(old.elbow, next.elbow, weight);
       arm.palm = lerp(old.palm, next.palm, weight);
-      const sideSign = side === "left" ? 1 : -1;
-      arm.shoulder += Math.sin(tempo * 2.25 + sideSign) * .015 * weight;
       if (this.move === "wave" && side === "left" && playing) {
         const phrase = Math.max(0, tempo - .36) % 3.6;
         const pulse = smoothStep(phrase / .24) * smoothStep((2.28 - phrase) / .51);
-        arm.elbow += Math.sin(phrase * 8.1) * .11 * pulse;
-        arm.palm += Math.sin(phrase * 8.9 + .23) * .33 * pulse;
+        arm.bones.lower.angle += Math.sin(phrase * 8.1) * .09 * pulse;
+        arm.palm += Math.sin(phrase * 8.9 + .23) * .18 * pulse;
       }
-      if (this.move === "mic" && playing) arm.shoulder += Math.sin(tempo * 3.6) * .024 * weight;
+      if (this.move !== "idle" && next.hand && playing) {
+        arm.bones.upper.angle += Math.sin(tempo * 2.5) * .011 * weight;
+      }
+      const { upper, lower } = arm.bones;
+      lower.angle = upper.angle + clamp(turn(upper.angle, lower.angle), -2.72, 2.72);
       pose[side] = arm;
     }
     return pose;
@@ -255,7 +287,7 @@ class IdolRig {
     const focus = this.closeup;
     const scale = lerp(
       Math.min(height * this.actorHeight / MODEL_HEIGHT, width / 945),
-      Math.min(height / 735, width / 603),
+      Math.min(height / 735, width / (this.move === "mic" ? 970 : 603)),
       focus
     );
     const center = width * this.actorX + pose.weightShift * 6;
@@ -296,32 +328,51 @@ class IdolRig {
     const placements = {};
     for (const side of SIDES) {
       const arm = parts.arms[side];
-      placements[side] = this.armPlacement(arm, pose[side]);
-      if (!pose[side].front) this.drawArm(ctx, side, arm, pose[side], placements[side]);
+      placements[side] = this.armPlacement(arm, pose[side], side);
+      if (!pose[side].front) this.drawArm(ctx, arm, pose[side], placements[side]);
     }
     this.pivotSprite(ctx, parts.skirt, [MODEL_CENTER, 718], breathing * .009 + performance * .62);
     this.sprite(ctx, parts.body);
     for (const side of SIDES) {
       const arm = parts.arms[side];
-      if (pose[side].front) this.drawArm(ctx, side, arm, pose[side], placements[side]);
-      const lift = clamp(pose[side].shoulder * .046, -.047, .047) + breathing * .008;
-      const pivot = [side === "left" ? 289 : 596, this.outfit === "white" ? 408 : 414];
-      this.pivotSprite(ctx, parts.sleeves[side], pivot, lift);
+      const place = placements[side];
+      if (pose[side].front) this.drawArm(ctx, arm, pose[side], place, "under");
+      const sleeveTurn = clamp(place.shoulderTurn * .37, -.36, .36) + breathing * .012;
+      ctx.save();
+      ctx.translate(0, -place.sleeveLift);
+      this.pivotSprite(ctx, parts.sleeves[side], arm.socket, sleeveTurn);
+      ctx.restore();
     }
     this.drawHead(ctx, t, playing);
+    for (const side of SIDES) {
+      if (pose[side].front) this.drawArm(ctx, parts.arms[side], pose[side], placements[side], "over");
+    }
     ctx.restore();
     this.poster.hidden = true;
     this.canvas.dataset.ready = "true";
   }
 
-  armPlacement(arm, move) {
-    const lift = clamp(Math.abs(move.shoulder) / 1.55, 0, 1);
-    const root = [arm.root[0], arm.root[1] - lift * 31];
-    const deltaElbow = rotateVector(arm.elbow[0] - arm.root[0], arm.elbow[1] - arm.root[1], move.shoulder);
-    const elbow = deltaElbow.map((value, index) => root[index] + value);
-    const deltaWrist = rotateVector(arm.wrist[0] - arm.elbow[0], arm.wrist[1] - arm.elbow[1], move.shoulder + move.elbow);
-    const wrist = deltaWrist.map((value, index) => elbow[index] + value);
-    return { root, elbow, wrist };
+  armPlacement(arm, move, side) {
+    const rest = bonesFor(arm, REST_ARM);
+    const { upper, lower } = move.bones;
+    const shoulderTurn = turn(rest.upper.angle, upper.angle);
+    const normalTurn = turn(rest.lower.angle, lower.angle);
+    const initialElbow = boneEnd(arm.socket, upper);
+    const sleeveLift = clamp((arm.elbow[1] - initialElbow[1]) * .104, 0, 21);
+    const socket = [arm.socket[0], arm.socket[1] - sleeveLift * .34];
+    const elbow = boneEnd(socket, upper);
+    const wrist = boneEnd(elbow, lower);
+    const seam = boneBetween(arm.socket, arm.root);
+    const root = boneEnd(socket, {
+      angle: seam.angle + shoulderTurn,
+      length: Math.min(seam.length * upper.length / rest.upper.length, upper.length - 36),
+    });
+    const lowerTurn = lower.angle + Math.PI / 2;
+    return {
+      root, elbow, wrist, shoulderTurn, normalTurn, sleeveLift,
+      handTurn: lowerTurn + move.palm,
+      anatomicalSide: side === "left" ? "right" : "left",
+    };
   }
 
   sprite(ctx, part) {
@@ -351,8 +402,8 @@ class IdolRig {
     ctx.drawImage(image, -part.pivot[0], -part.pivot[1], image.width * scale, image.height * scale);
   }
 
-  drawArm(ctx, side, arm, move, place) {
-    const angle = move.shoulder + move.elbow;
+  drawArm(ctx, arm, move, place, layer = "complete") {
+    const angle = place.normalTurn;
     const [left, top] = place.root;
     const [wx, wy] = place.wrist;
     const elbow = place.elbow;
@@ -369,6 +420,14 @@ class IdolRig {
       path.arc(elbow[0], elbow[1], 24 - thickness, 0, TAU);
       return path;
     };
+    ctx.save();
+    if (layer === "over") {
+      const foreground = new Path2D();
+      this.addTaper(foreground, elbow, end, 25.6, 17.1);
+      foreground.moveTo(elbow[0] + 25.6, elbow[1]);
+      foreground.arc(elbow[0], elbow[1], 25.6, 0, TAU);
+      ctx.clip(foreground);
+    }
     ctx.fillStyle = "#94695d";
     ctx.fill(shape(0));
     const skin = ctx.createLinearGradient(left - 85, top, elbow[0] + 95, elbow[1] + 82);
@@ -382,17 +441,19 @@ class IdolRig {
     ctx.save();
     ctx.clip(surface);
     ctx.globalAlpha = .94;
-    this.rotatedSprite(ctx, arm.upper, left, top, Math.atan2(left - elbow[0], elbow[1] - top));
-    this.rotatedSprite(ctx, arm.forearm, elbow[0], elbow[1], -jointAngle);
-    ctx.globalAlpha = .64;
-    this.rotatedSprite(ctx, arm.joint, elbow[0], elbow[1], move.shoulder + move.elbow * .42);
+    this.drawSkinBone(ctx, arm.upper, place.root, elbow, boneBetween(arm.root, arm.elbow).length);
+    this.drawSkinBone(ctx, arm.forearm, elbow, place.wrist, boneBetween(arm.elbow, arm.wrist).length);
+    ctx.globalAlpha = .48;
+    this.rotatedSprite(ctx, arm.joint, elbow[0], elbow[1], place.shoulderTurn + angle * .31);
+    ctx.restore();
     ctx.restore();
 
+    if (layer === "under") return;
     if (move.priorHand === move.hand) {
-      this.drawWristHand(ctx, side, arm, move.hand, place.wrist, move.palm, angle, 1);
+      this.drawWristHand(ctx, arm, move.hand, place, 1);
     } else {
-      this.drawWristHand(ctx, side, arm, move.priorHand, place.wrist, move.palm, angle, 1 - move.mix);
-      this.drawWristHand(ctx, side, arm, move.hand, place.wrist, move.palm, angle, move.mix);
+      this.drawWristHand(ctx, arm, move.priorHand, place, 1 - move.mix);
+      this.drawWristHand(ctx, arm, move.hand, place, move.mix);
     }
     ctx.save();
     ctx.translate(...place.wrist);
@@ -402,29 +463,38 @@ class IdolRig {
     ctx.restore();
   }
 
-  drawWristHand(ctx, side, arm, gesture, wrist, palm, angle, opacity) {
+  drawSkinBone(ctx, part, origin, end, restLength) {
+    const bone = boneBetween(origin, end);
+    ctx.save();
+    ctx.translate(...origin);
+    ctx.rotate(bone.angle - Math.PI / 2);
+    ctx.scale(1, bone.length / restLength);
+    this.anchoredSprite(ctx, part);
+    ctx.restore();
+  }
+
+  drawWristHand(ctx, arm, gesture, place, opacity) {
     if (opacity < .012) return;
     ctx.save();
     ctx.globalAlpha = opacity;
-    ctx.translate(...wrist);
+    ctx.translate(...place.wrist);
     if (gesture) {
-      ctx.rotate(palm);
-      this.drawGesture(ctx, side, gesture);
+      ctx.rotate(place.handTurn);
+      this.drawGesture(ctx, place.anatomicalSide, gesture);
     } else {
-      ctx.rotate(angle);
+      ctx.rotate(place.normalTurn);
       ctx.translate(-arm.wrist[0], -arm.wrist[1]);
       this.sprite(ctx, arm.hand);
     }
     ctx.restore();
   }
 
-  drawGesture(ctx, side, gesture) {
-    const hand = rigAssets.props[gesture][side];
+  drawGesture(ctx, anatomicalSide, gesture) {
+    const hand = rigAssets.props[gesture][anatomicalSide];
     this.anchoredSprite(ctx, hand);
     if (gesture !== "grip") return;
-    const [x, y] = hand.contact;
-    this.rotatedSprite(ctx, rigAssets.microphone, x, y, side === "right" ? -.47 : .47);
-    this.anchoredSprite(ctx, rigAssets.props.fingers[side]);
+    this.anchoredSprite(ctx, rigAssets.props.microphone[anatomicalSide]);
+    this.anchoredSprite(ctx, rigAssets.props.fingers[anatomicalSide]);
   }
 
   addTaper(path, a, b, radiusA, radiusB) {
