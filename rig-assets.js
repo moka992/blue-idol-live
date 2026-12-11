@@ -708,8 +708,8 @@ const rigAssets = {
       "wink": {
         "src": "mouth-wink",
         "size": [
-          32,
-          12.3
+          26,
+          5.15
         ]
       },
       "laugh": {

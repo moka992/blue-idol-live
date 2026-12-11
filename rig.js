@@ -43,7 +43,7 @@ const CHOREOGRAPHY = {
 const SIDES = ["left", "right"];
 const EXPRESSION = {
   smile: { eyeL: .86, eyeR: .87, gazeX: 0, gazeY: -.95, iris: .97, cheeks: .12, browL: 0, browR: -.8, tilt: .006, pitch: 0 },
-  wink:  { eyeL: .89, eyeR: 0, gazeX: .7, gazeY: -.8, iris: .97, cheeks: .36, browL: -1.1, browR: -2.9, tilt: -.075, pitch: -1.5 },
+  wink:  { eyeL: .89, eyeR: 0, gazeX: .3, gazeY: -.8, iris: .97, cheeks: .36, browL: -1.1, browR: -2.4, tilt: .006, pitch: -.55 },
   laugh: { eyeL: .037, eyeR: .065, gazeX: 0, gazeY: .4, iris: .97, cheeks: .73, browL: -2.8, browR: -3.5, tilt: .044, pitch: -2.7 },
   shy:   { eyeL: .63, eyeR: .65, gazeX: -4.85, gazeY: 3.9, iris: .94, cheeks: .92, browL: -2.5, browR: -.8, tilt: .093, pitch: 6 },
   pout:  { eyeL: .70, eyeR: .65, gazeX: 1.7, gazeY: -.25, iris: .97, cheeks: .38, browL: 2, browR: 2.1, tilt: -.057, pitch: 1.8 },
@@ -71,6 +71,7 @@ class IdolRig {
     this.poster = poster;
     this.context = canvas.getContext("2d");
     this.frame = 0;
+    this.renderNow = false;
     this.clock = 0;
     this.lastTime = 0;
     this.look = [0, 0];
@@ -96,7 +97,7 @@ class IdolRig {
     this.draw = this.draw.bind(this);
 
     this.resizeObserver = new ResizeObserver(() => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
       this.width = stage.clientWidth;
       this.height = stage.clientHeight;
       canvas.width = Math.round(this.width * ratio);
@@ -106,14 +107,14 @@ class IdolRig {
       this.actorX = Number.parseFloat(style.getPropertyValue("--actor-x")) / 100;
       this.actorFoot = Number.parseFloat(style.getPropertyValue("--actor-foot")) / 100;
       this.actorHeight = Number.parseFloat(style.getPropertyValue("--actor-height")) / 100;
-      this.invalidate();
+      this.invalidate(true);
     });
     this.resizeObserver.observe(stage);
 
     this.visibilityObserver = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
       this.lastTime = 0;
-      this.invalidate();
+      this.invalidate(true);
     });
     this.visibilityObserver.observe(stage);
   }
@@ -165,7 +166,7 @@ class IdolRig {
     }
     this.state = { ...state };
     this.outfit = state.outfit;
-    this.invalidate();
+    this.invalidate(true);
   }
 
   pointAt(x, y) {
@@ -173,7 +174,8 @@ class IdolRig {
     this.invalidate();
   }
 
-  invalidate() {
+  invalidate(renderNow = false) {
+    this.renderNow ||= renderNow;
     if (!this.frame) this.frame = requestAnimationFrame(this.draw);
   }
 
@@ -218,7 +220,12 @@ class IdolRig {
 
     const { playing, view } = this.state;
     const auto = playing && this.visible && !document.hidden;
-    const elapsed = this.lastTime && auto ? Math.min((timestamp - this.lastTime) / 1000, .04) : 0;
+    if (auto && !this.renderNow && this.lastTime && timestamp - this.lastTime < 1000 / 32) {
+      this.invalidate();
+      return;
+    }
+    this.renderNow = false;
+    const elapsed = this.lastTime && auto ? Math.min((timestamp - this.lastTime) / 1000, .09) : 0;
     this.lastTime = auto ? timestamp : 0;
     this.clock += elapsed;
     const weight = auto ? 1 - Math.exp(-11 * elapsed) : 1;
@@ -548,14 +555,14 @@ class IdolRig {
   drawMouth(ctx, t, playing) {
     const { mouths } = rigAssets.head;
     const expressionWeight = playing ? smoothStep((t - this.expressionStart) / .20) : 1;
-    const inPerformance = this.move === "mic" && playing && expressionWeight > .9;
+    const inPerformance = this.move === "mic" && playing && expressionWeight > .9 && this.expression !== "wink";
     const syllable = .5 + .5 * Math.sin(t * 9.3 + .55 * Math.sin(t * 3.6));
     const voice = inPerformance ? smoothStep((syllable - .20) / .72) * .78 : 0;
     ctx.save();
     ctx.translate(353 + this.trailingGaze * 1.4, 225 + this.face.pitch * .16);
     this.mouthSprite(ctx, mouths[this.priorExpression], (1 - expressionWeight) * (1 - voice));
     this.mouthSprite(ctx, mouths[this.expression], expressionWeight * (1 - voice));
-    this.mouthSprite(ctx, mouths.wink, voice, .62 + syllable * .29);
+    this.mouthSprite(ctx, mouths.laugh, voice, .36 + syllable * .42);
     ctx.restore();
   }
 
